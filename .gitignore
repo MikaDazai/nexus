@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.db
+*.tsbuildinfo
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
