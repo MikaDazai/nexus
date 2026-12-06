@@ -235,7 +235,7 @@ function parseText(text: string): ImportBundle {
       addAllocation(bundle, name, (amount.amountCents / 100).toFixed(2), currency, isSavings ? "savings" : "budget", { currentCents, period: dateRange || undefined }); continue;
     }
     const range = line.match(TIME_RANGE_PATTERN); const isShift = /\b(shift|work|worked|orders|courier|смен|заказ|змін|замов|zmian|zlecen|godzin)\b/i.test(line);
-    const paymentMethod = paymentFrom(line); const category = line.replace(DATE_PATTERN, "").replace(TIME_RANGE_PATTERN, "").replace(amount.raw, "").replace(paymentMethod, "").replace(/\b(income|expense|spent|paid|salary|shift|work|cash|card|debit|credit|готівка|наличные|карта|перевод|зміна|смена|приход|витрат|расход)\b/ig, "").replace(/[|:—–]/g, " ").replace(/\s*,\s*/g, " ").trim();
+    const paymentMethod = paymentFrom(line); const category = line.replace(DATE_PATTERN, "").replace(TIME_RANGE_PATTERN, "").replace(amount.raw, "").replace(paymentMethod, "").replace(/\b(income|expense|spent|paid|shift|work|cash|card|debit|credit|готівка|наличные|карта|перевод|зміна|смена|приход|витрат|расход)\b/ig, "").replace(/[|:—–]/g, " ").replace(/\s*,\s*/g, " ").trim();
     if (isShift && parseSign(line) > 0) {
       addShift(bundle, { date, start: range ? `${range[1].padStart(2, "0")}:${range[2]}` : "09:00", end: range ? `${range[3].padStart(2, "0")}:${range[4]}` : "17:00", earningsCents: amount.amountCents, expensesCents: 0, orders: Number(line.match(/\b(\d+)\s*(?:orders?|заказ|замов|zlecen)/i)?.[1]) || 0, note: category || line, currency, paymentMethod });
     } else {
