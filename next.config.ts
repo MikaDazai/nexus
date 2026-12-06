@@ -6,5 +6,6 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: projectRoot,
+  distDir: ".nexus-build",
 };
 export default nextConfig;

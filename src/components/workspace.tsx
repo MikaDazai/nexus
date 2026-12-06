@@ -5,7 +5,7 @@ import { localeNames, translate, type MessageKey } from "@/i18n";
 import { emptyData, formatMoney, newId, SETTINGS_KEY, STORAGE_KEY, toCents, type Language, type Page, type ScrapeSource, type Shift, type Theme, type Transaction, type WorkspaceData } from "@/lib/types";
 
 type Preferences = { language: Language; theme: Theme; budgetCents: number };
-const defaultPreferences: Preferences = { language: "en", theme: "system", budgetCents: 0 };
+const defaultPreferences: Preferences = { language: "en", theme: "dark", budgetCents: 0 };
 const pageKeys: Page[] = ["dashboard", "moneyflow", "webscraper", "worktracker", "quicktools", "settings"];
 const iconPaths: Record<string, string> = {
   dashboard: "M3 3h7v7H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 14h7v7H3z",
