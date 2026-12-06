@@ -22,7 +22,10 @@ function Icon({ name, size = 19 }: { name: string; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={iconPaths[name] ?? "M5 12h14 M12 5v14"} /></svg>;
 }
 
-function localDate() { return new Date().toISOString().slice(0, 10); }
+function localDate() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 function dateLabel(date: string, locale: string) { return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`)); }
 function hoursBetween(start: string, end: string) {
   const [sh, sm] = start.split(":").map(Number); const [eh, em] = end.split(":").map(Number);
@@ -33,6 +36,7 @@ export function Workspace() {
   const [page, setPage] = useState<Page>("dashboard");
   const [data, setData] = useState<WorkspaceData>(emptyData);
   const [prefs, setPrefs] = useState<Preferences>(defaultPreferences);
+  const [today, setToday] = useState("");
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -42,6 +46,7 @@ export function Workspace() {
   const money = (cents: number) => formatMoney(cents, data.currency, locale);
 
   useEffect(() => {
+    setToday(localDate());
     try {
       const savedData = localStorage.getItem(STORAGE_KEY);
       const savedPrefs = localStorage.getItem(SETTINGS_KEY);
@@ -59,11 +64,11 @@ export function Workspace() {
   }, [prefs, ready]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(""), 3000); return () => clearTimeout(timer); }, [toast]);
 
-  const now = new Date();
-  const monthTransactions = data.transactions.filter((item) => item.date.slice(0, 7) === now.toISOString().slice(0, 7));
+  const monthKey = today.slice(0, 7);
+  const monthTransactions = data.transactions.filter((item) => monthKey !== "" && item.date.slice(0, 7) === monthKey);
   const income = monthTransactions.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amountCents, 0);
   const expenses = monthTransactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amountCents, 0);
-  const monthShifts = data.shifts.filter((shift) => shift.date.slice(0, 7) === now.toISOString().slice(0, 7));
+  const monthShifts = data.shifts.filter((shift) => monthKey !== "" && shift.date.slice(0, 7) === monthKey);
   const activity = useMemo(() => [
     ...data.transactions.map((item) => ({ id: item.id, date: item.date, text: item.description || t(item.type === "income" ? "activityIncome" : "activityExpense"), amount: item.type === "income" ? item.amountCents : -item.amountCents })),
     ...data.shifts.map((item) => ({ id: `shift-${item.id}`, date: item.date, text: t("activityShift"), amount: item.earningsCents })),
@@ -133,15 +138,15 @@ export function Workspace() {
     <main className="main-area">
       <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label={t("navOpen")} onClick={() => setMobileOpen(true)}><span className="menu-lines" /></button><div className="breadcrumbs">NEXUS <span>/</span> {t(page)}</div></div><div className="topbar-right"><span className="saved-indicator"><span className="status-dot" /> {t("local")}</span><label className="sr-only" htmlFor="global-language">{t("language")}</label><select id="global-language" className="toolbar-select" value={prefs.language} onChange={(e) => setPrefs((old) => ({ ...old, language: e.target.value as Language }))}>{Object.entries(localeNames).map(([code]) => <option value={code} key={code}>{code.toUpperCase()}</option>)}</select><button className="avatar-button" title={t("settings")} onClick={() => navigate("settings")}>N</button></div></header>
       <section className="page-content">
-        {page === "dashboard" && <Dashboard t={t} locale={locale} money={money} data={data} income={income} expenses={expenses} monthShifts={monthShifts} activity={activity} navigate={navigate} />}
-        {page === "moneyflow" && <MoneyFlow t={t} locale={locale} data={data} updateData={updateData} money={money} onExport={exportCsv} onImport={() => setImportOpen(true)} />}
+        {page === "dashboard" && <Dashboard t={t} locale={locale} today={today} money={money} data={data} income={income} expenses={expenses} monthShifts={monthShifts} activity={activity} navigate={navigate} />}
+        {page === "moneyflow" && <MoneyFlow t={t} locale={locale} today={today} data={data} updateData={updateData} money={money} onExport={exportCsv} onImport={() => setImportOpen(true)} />}
         {page === "worktracker" && <WorkTracker t={t} locale={locale} data={data} updateData={updateData} money={money} onImport={() => setImportOpen(true)} />}
         {page === "quicktools" && <QuickTools t={t} data={data} updateData={updateData} />}
         {page === "webscraper" && <WebScraper t={t} locale={locale} data={data} updateData={updateData} />}
         {page === "settings" && <Settings t={t} prefs={prefs} setPrefs={setPrefs} data={data} updateData={updateData} onExport={exportData} onImport={() => setImportOpen(true)} setToast={setToast} />}
         {(page === "privacy" || page === "terms") && <LegalPage t={t} page={page} />}
       </section>
-      <footer className="page-footer"><span>© {now.getFullYear()} NEXUS</span><span>{t("demo")}</span><button onClick={() => navigate("privacy")}>{t("privacy")}</button><button onClick={() => navigate("terms")}>{t("terms")}</button></footer>
+      <footer className="page-footer"><span>© {today.slice(0, 4)} NEXUS</span><span>{t("demo")}</span><button onClick={() => navigate("privacy")}>{t("privacy")}</button><button onClick={() => navigate("terms")}>{t("terms")}</button></footer>
     </main>
     {importOpen && <ImportWizard t={t} locale={locale} onClose={() => setImportOpen(false)} onApply={applyImport} />}
     {toast && <div role="status" className="toast"><span className="toast-mark">✓</span>{toast}</div>}
@@ -152,9 +157,9 @@ type T = (key: MessageKey) => string;
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description?: string; action?: React.ReactNode }) {
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{description && <p>{description}</p>}</div>{action}</div>;
 }
-function Dashboard({ t, locale, money, data, income, expenses, monthShifts, activity, navigate }: { t: T; locale: string; money: (value: number) => string; data: WorkspaceData; income: number; expenses: number; monthShifts: Shift[]; activity: { id: string; date: string; text: string; amount: number }[]; navigate: (page: Page) => void }) {
-  const date = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-  return <><PageHeading eyebrow={`${t("today")} · ${date}`} title={`${t("greeting")}.`} description={t("overview")} action={<button className="button-primary" onClick={() => navigate("moneyflow")}><span>＋</span>{t("addTransaction")}</button>} />
+function Dashboard({ t, locale, today, money, data, income, expenses, monthShifts, activity, navigate }: { t: T; locale: string; today: string; money: (value: number) => string; data: WorkspaceData; income: number; expenses: number; monthShifts: Shift[]; activity: { id: string; date: string; text: string; amount: number }[]; navigate: (page: Page) => void }) {
+  const date = today ? new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${today}T12:00:00`)) : "";
+  return <><PageHeading eyebrow={`${t("today")}${date ? ` · ${date}` : ""}`} title={`${t("greeting")}.`} description={t("overview")} action={<button className="button-primary" onClick={() => navigate("moneyflow")}><span>＋</span>{t("addTransaction")}</button>} />
     <div className="dashboard-grid">
       {data.visibleWidgets.includes("balance") && <article className="stat-panel balance-panel"><div className="panel-topline"><span>{t("balance")}</span><span className="period-pill">{t("month")}</span></div><div className="balance-number">{money(income - expenses)}</div><div className="balance-foot"><span>{t("income")} <b className="positive">{money(income)}</b></span><span>{t("expenses")} <b className="negative">{money(expenses)}</b></span></div><div className="balance-rule" /></article>}
       {data.visibleWidgets.includes("spending") && <article className="stat-panel"><div className="panel-topline"><span>{t("expenses")}</span><span className="stat-mark">↘</span></div><div className="stat-number">{money(expenses)}</div><div className="stat-caption">{t("month")}</div><div className="barline"><i style={{ width: `${data.budgetCents > 0 ? Math.min(100, Math.round(expenses / data.budgetCents * 100)) : 0}%` }} /></div></article>}
@@ -166,12 +171,14 @@ function Dashboard({ t, locale, money, data, income, expenses, monthShifts, acti
   </>;
 }
 
-function MoneyFlow({ t, locale, data, updateData, money, onExport, onImport }: { t: T; locale: string; data: WorkspaceData; updateData: (fn: (value: WorkspaceData) => WorkspaceData) => void; money: (value: number) => string; onExport: () => void; onImport: () => void }) {
-  const [showForm, setShowForm] = useState(false); const [editId, setEditId] = useState(""); const [query, setQuery] = useState(""); const [filter, setFilter] = useState("all"); const [type, setType] = useState<"income" | "expense">("expense"); const [amount, setAmount] = useState(""); const [category, setCategory] = useState(""); const [description, setDescription] = useState(""); const [date, setDate] = useState(localDate()); const [budgetDraft, setBudgetDraft] = useState(() => formatCentsInput(data.budgetCents)); const [budgetFocused, setBudgetFocused] = useState(false);
+function MoneyFlow({ t, locale, today, data, updateData, money, onExport, onImport }: { t: T; locale: string; today: string; data: WorkspaceData; updateData: (fn: (value: WorkspaceData) => WorkspaceData) => void; money: (value: number) => string; onExport: () => void; onImport: () => void }) {
+  const [showForm, setShowForm] = useState(false); const [editId, setEditId] = useState(""); const [query, setQuery] = useState(""); const [filter, setFilter] = useState("all"); const [type, setType] = useState<"income" | "expense">("expense"); const [amount, setAmount] = useState(""); const [category, setCategory] = useState(""); const [description, setDescription] = useState(""); const [date, setDate] = useState(""); const [budgetDraft, setBudgetDraft] = useState(() => formatCentsInput(data.budgetCents)); const [budgetFocused, setBudgetFocused] = useState(false);
+  useEffect(() => { if (!date) setDate(localDate()); }, [date]);
   useEffect(() => { if (!budgetFocused) setBudgetDraft(formatCentsInput(data.budgetCents)); }, [budgetFocused, data.budgetCents]);
   const records = data.transactions.filter((item) => (filter === "all" || item.type === filter) && `${item.description} ${item.category}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => b.date.localeCompare(a.date));
   const editingTransaction = data.transactions.find((item) => item.id === editId); const editingLinkedShift = editingTransaction?.sourceShiftId; const editingCurrency = editingTransaction?.currency || data.currency;
-  const monthSpending = data.transactions.filter((item) => item.type === "expense" && item.date.startsWith(new Date().toISOString().slice(0, 7))).reduce((sum, item) => sum + item.amountCents, 0);
+  const monthKey = today.slice(0, 7);
+  const monthSpending = data.transactions.filter((item) => monthKey !== "" && item.type === "expense" && item.date.startsWith(monthKey)).reduce((sum, item) => sum + item.amountCents, 0);
   const categories = (type === "income" ? t("incomeCategories") : t("expenseCategories")).split(", ");
   function save(event: FormEvent) { event.preventDefault(); const amountCents = toCents(amount); if (!amountCents) return;
     updateData((old) => {
@@ -189,7 +196,7 @@ function MoneyFlow({ t, locale, data, updateData, money, onExport, onImport }: {
   function remove(item: Transaction) { if (!window.confirm(`${t("delete")} “${item.description || item.category}”?`)) return; updateData((old) => ({ ...old, transactions: old.transactions.filter((x) => x.id !== item.id && x.sourceShiftId !== item.id), shifts: old.shifts.filter((shift) => shift.id !== item.sourceShiftId && shift.transactionId !== item.id) })); if (editId === item.id) { setShowForm(false); setEditId(""); } }
   function changeBudget(value: string) { if (centsFromInput(value) === undefined) return; setBudgetDraft(value); updateData((old) => ({ ...old, budgetCents: centsFromInput(value) ?? 0 })); }
   return <><PageHeading eyebrow={t("finance")} title="MoneyFlow" description={t("overview")} action={<div className="heading-actions"><button className="button-secondary" onClick={onImport}>{t("importAction")}</button><button className="button-secondary" onClick={onExport}>{t("exportCsv")}</button><button className="button-primary" onClick={() => { setEditId(""); setType("expense"); setShowForm((open) => !open); }}>{showForm ? t("cancel") : `＋ ${t("addTransaction")}`}</button></div>} />
-    <div className="finance-summary"><Summary label={t("income")} value={money(data.transactions.filter((item) => item.type === "income" && item.date.startsWith(new Date().toISOString().slice(0, 7))).reduce((sum, item) => sum + item.amountCents, 0))} tone="positive" /><Summary label={t("expenses")} value={money(monthSpending)} tone="negative" /><Summary label={t("balance")} value={money(data.transactions.filter((item) => item.date.startsWith(new Date().toISOString().slice(0, 7))).reduce((sum, item) => sum + (item.type === "income" ? item.amountCents : -item.amountCents), 0))} /></div>
+    <div className="finance-summary"><Summary label={t("income")} value={money(data.transactions.filter((item) => monthKey !== "" && item.type === "income" && item.date.startsWith(monthKey)).reduce((sum, item) => sum + item.amountCents, 0))} tone="positive" /><Summary label={t("expenses")} value={money(monthSpending)} tone="negative" /><Summary label={t("balance")} value={money(data.transactions.filter((item) => monthKey !== "" && item.date.startsWith(monthKey)).reduce((sum, item) => sum + (item.type === "income" ? item.amountCents : -item.amountCents), 0))} /></div>
     {showForm && <form className="entry-form transaction-form" onSubmit={save}><div className="form-title"><div><div className="eyebrow">{t("moneyEntry")}</div><h2>{editId ? t("edit") : t("addTransaction")}</h2></div><button type="button" className="quiet-button" onClick={() => setShowForm(false)} aria-label={t("cancel")}>×</button></div><div className="form-grid"><label>{t("type")}<select value={type} disabled={Boolean(editingLinkedShift)} onChange={(e) => { setType(e.target.value as "income" | "expense"); setCategory(""); }}><option value="expense">{t("expense")}</option><option value="income">{t("income")}</option></select></label><label>{t("amount")} ({editingCurrency})<input autoFocus type="text" inputMode="decimal" required value={amount} onChange={(e) => { if (centsFromInput(e.target.value) !== undefined) setAmount(e.target.value); }} placeholder="0.00" /></label><label>{t("category")}<select required value={category} onChange={(e) => { setCategory(e.target.value); }}><option value="">—</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></label><label>{t("date")}<input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label><label className="form-wide">{t("description")}<input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("description")} maxLength={120} /></label></div><div className="form-actions"><button className="button-secondary" type="button" onClick={() => setShowForm(false)}>{t("cancel")}</button><button className="button-primary" type="submit">{t("save")}</button></div></form>}
     {(data.accounts.length > 0 || data.allocations.length > 0) && <section className="finance-imported-overview"><div className="imported-overview-heading"><span className="eyebrow">{t("importAccounts")} · {t("importAllocations")}</span></div>{data.accounts.length > 0 && <div className="imported-account-list">{data.accounts.map((account) => <div className="imported-account" key={account.id}><span>{account.name}</span><strong>{formatMoney(account.balanceCents, account.currency, locale)}</strong></div>)}</div>}{data.allocations.length > 0 && <div className="imported-allocation-list">{data.allocations.map((allocation) => <div className="imported-allocation" key={allocation.id}><span>{allocation.name}<small>{allocation.category || allocation.kind}</small></span><strong>{formatMoney(allocation.targetCents, allocation.currency, locale)}<small>{allocation.kind === "savings" ? t("importGoalTarget") : t("importLimit")}</small></strong></div>)}</div>}</section>}
     <section className="content-panel"><div className="content-panel-header"><div><div className="eyebrow">{t("ledger")}</div><h2>{t("transactions")}</h2></div><div className="filters"><label className="search-field"><span>⌕</span><input aria-label={t("searchTransactions")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchTransactions")} /></label><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("type")}><option value="all">{t("all")}</option><option value="income">{t("income")}</option><option value="expense">{t("expenses")}</option></select></div></div>
@@ -201,7 +208,8 @@ function MoneyFlow({ t, locale, data, updateData, money, onExport, onImport }: {
 function Summary({ label, value, tone = "" }: { label: string; value: string; tone?: string }) { return <article className="summary-card"><span>{label}</span><strong className={tone}>{value}</strong><i /></article>; }
 
 function WorkTracker({ t, locale, data, updateData, money, onImport }: { t: T; locale: string; data: WorkspaceData; updateData: (fn: (value: WorkspaceData) => WorkspaceData) => void; money: (value: number) => string; onImport: () => void }) {
-  const [showForm, setShowForm] = useState(false); const [editId, setEditId] = useState(""); const [date, setDate] = useState(localDate()); const [start, setStart] = useState("09:00"); const [end, setEnd] = useState("17:00"); const [earnings, setEarnings] = useState(""); const [expenses, setExpenses] = useState(""); const [orders, setOrders] = useState("0"); const [note, setNote] = useState("");
+  const [showForm, setShowForm] = useState(false); const [editId, setEditId] = useState(""); const [date, setDate] = useState(""); const [start, setStart] = useState("09:00"); const [end, setEnd] = useState("17:00"); const [earnings, setEarnings] = useState(""); const [expenses, setExpenses] = useState(""); const [orders, setOrders] = useState("0"); const [note, setNote] = useState("");
+  useEffect(() => { if (!date) setDate(localDate()); }, [date]);
   const matchingCurrencyShifts = data.shifts.filter((shift) => (shift.currency || data.currency) === data.currency); const total = matchingCurrencyShifts.reduce((sum, shift) => sum + shift.earningsCents, 0); const worked = matchingCurrencyShifts.reduce((sum, shift) => sum + hoursBetween(shift.start, shift.end), 0); const shiftHours = hoursBetween(start, end);
   function save(event: FormEvent) { event.preventDefault(); const earningsCents = toCents(earnings); if (!earningsCents || shiftHours <= 0) return;
     updateData((old) => {
