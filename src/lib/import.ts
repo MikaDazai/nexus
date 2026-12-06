@@ -10,11 +10,12 @@ export type ImportBundle = {
   shifts: ImportShift[];
   accounts: ImportAccount[];
   allocations: ImportAllocation[];
+  notes?: string;
   budgetCents?: number;
   currency?: string;
 };
 
-const emptyBundle = (): ImportBundle => ({ transactions: [], shifts: [], accounts: [], allocations: [] });
+const emptyBundle = (): ImportBundle => ({ transactions: [], shifts: [], accounts: [], allocations: [], notes: "" });
 const CURRENCIES = new Set(["PLN", "USD", "EUR", "UAH", "GBP", "CAD", "JPY", "CHF", "CZK", "SEK", "NOK", "AUD"]);
 const DATE_PATTERN = /\b(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4})\b/g;
 const TIME_RANGE_PATTERN = /\b([01]?\d|2[0-3]):([0-5]\d)\s*(?:-|–|—|to|до)\s*([01]?\d|2[0-3]):([0-5]\d)\b/i;
@@ -101,7 +102,7 @@ function addShift(bundle: ImportBundle, row: Partial<ImportShift>) {
 
 function addAccount(bundle: ImportBundle, name: string, value: unknown, currency: unknown) {
   const parsed = parseAmount(value);
-  const balanceCents = parsed === undefined ? undefined : typeof value === "number" ? parsed : /^-/.test(String(value ?? "").trim()) ? -Math.abs(parsed) : parsed;
+  const balanceCents = parsed === undefined ? undefined : typeof value === "number" ? value < 0 ? -Math.abs(parsed) : parsed : /^-/.test(String(value ?? "").trim()) ? -Math.abs(parsed) : parsed;
   if (balanceCents === undefined) return;
   bundle.accounts.push({ id: newId(), name: name.trim() || "Account", balanceCents, currency: currencyFrom(currency, bundle.currency), selected: true });
 }
@@ -164,7 +165,7 @@ function parseCsv(text: string): ImportBundle {
 function parseJson(text: string): ImportBundle {
   const root = JSON.parse(text) as Record<string, unknown>;
   const data = (root.data && typeof root.data === "object" ? root.data : root) as Record<string, unknown>;
-  const bundle: ImportBundle = { ...emptyBundle(), currency: currencyFrom(data.currency, "PLN") };
+  const bundle: ImportBundle = { ...emptyBundle(), currency: currencyFrom(data.currency, "PLN"), notes: typeof data.notes === "string" ? data.notes : "" };
   const arr = (...keys: string[]) => keys.flatMap((key) => Array.isArray(data[key]) ? data[key] as Record<string, unknown>[] : []);
   for (const item of arr("accounts", "balances")) {
     const value = item.balanceCents !== undefined ? Number(item.balanceCents) / 100 : item.balance;
@@ -212,12 +213,12 @@ function textMoney(text: string): { raw: string; amountCents: number; currency: 
 }
 
 function parseText(text: string): ImportBundle {
-  const bundle: ImportBundle = emptyBundle(); const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((line) => line.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/, "").trim()).filter(Boolean);
+  const bundle: ImportBundle = emptyBundle(); const noteLines: string[] = []; const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((line) => line.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/, "").trim()).filter(Boolean);
   for (const line of lines) {
     const dates = [...line.matchAll(DATE_PATTERN)].map((match) => parseDate(match[1])).filter((date): date is string => Boolean(date));
     const amounts = textMoney(line.replace(DATE_PATTERN, " ").replace(TIME_RANGE_PATTERN, " ")).filter((value) => value.amountCents > 0);
     const amount = amounts[0];
-    if (!amount) continue;
+    if (!amount) { noteLines.push(line); continue; }
     const currency = amount.currency; const date = dates[0] || new Date().toISOString().slice(0, 10);
     const monthPeriod = dates.length === 0 ? line.match(/\b(20\d{2})[-/.](0?[1-9]|1[0-2])\b/)?.[0] : undefined;
     const dateRange = dates.length > 1 ? `${dates[0]}–${dates[1]}` : monthPeriod || "";
@@ -243,6 +244,7 @@ function parseText(text: string): ImportBundle {
       addTransaction(bundle, { type, amountCents: amount.amountCents, currency, date, category: category || "Other", description: dateRange ? `${category || (type === "income" ? "Income" : "Expense")} · ${dateRange}` : category || line, paymentMethod });
     }
   }
+  bundle.notes = noteLines.join("\n");
   bundle.currency = bundle.transactions[0]?.currency || bundle.shifts[0]?.currency || bundle.accounts[0]?.currency || "PLN";
   return bundle;
 }

@@ -1,0 +1,107 @@
+html,
+body {
+  overflow-x: hidden;
+}
+
+.table-scroll {
+  overflow-x: hidden;
+}
+
+table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+th,
+td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.description-cell {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.table-note {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.row-actions {
+  min-width: 58px;
+}
+
+.activity-name,
+.activity-date,
+.activity-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.import-notes-input {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 10px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.import-notes-input:focus {
+  border-color: var(--accent-line);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .table-scroll {
+    overflow-x: hidden;
+  }
+
+  table {
+    font-size: 10px;
+  }
+
+  th,
+  td {
+    padding-left: 7px;
+    padding-right: 7px;
+    white-space: normal;
+    vertical-align: middle;
+  }
+
+  th {
+    font-size: 8px;
+  }
+
+  .date-cell,
+  .amount-cell,
+  .type-dot {
+    white-space: normal;
+  }
+
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 54px;
+  }
+
+  .row-actions button {
+    padding: 4px;
+  }
+
+  .activity-row {
+    grid-template-columns: 8px minmax(0, 1fr) minmax(50px, 0.7fr) minmax(62px, auto);
+  }
+}

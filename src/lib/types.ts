@@ -33,8 +33,22 @@ export function newId() {
 }
 
 export function toCents(value: string) {
-  const parsed = Number(value.replace(",", "."));
-  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) : 0;
+  const cents = centsFromInput(value);
+  return cents !== undefined && cents > 0 ? cents : 0;
+}
+
+/** Returns undefined for a malformed draft, allowing controlled inputs to keep their text. */
+export function centsFromInput(value: string): number | undefined {
+  const raw = value.trim();
+  if (!raw) return 0;
+  if (!/^\d*(?:[.,]\d{0,2})?$/.test(raw)) return undefined;
+  const normalized = raw.replace(",", ".");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? Math.round(parsed * 100) : undefined;
+}
+
+export function formatCentsInput(cents: number) {
+  return cents > 0 ? (cents / 100).toFixed(2).replace(/\.?(0+)$/, "") : "";
 }
 
 export function formatMoney(cents: number, currency: string, locale: string) {
