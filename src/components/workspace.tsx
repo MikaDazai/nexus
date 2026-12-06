@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { localeNames, translate, type MessageKey } from "@/i18n";
 import { centsFromInput, emptyData, formatCentsInput, formatMoney, newId, SETTINGS_KEY, STORAGE_KEY, toCents, type Language, type Page, type ScrapeSource, type Shift, type Theme, type Transaction, type WorkspaceData } from "@/lib/types";
 import { ImportWizard } from "@/components/import-wizard";
@@ -130,7 +131,7 @@ export function Workspace() {
   return <div className="app-shell">
     {mobileOpen && <button className="mobile-scrim" aria-label={t("navClose")} onClick={() => setMobileOpen(false)} />}
     <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-      <a className="brand" href="#dashboard" onClick={(event) => { event.preventDefault(); navigate("dashboard"); }}><span className="brand-mark">N</span><span className="brand-copy"><strong>NEXUS</strong><small>{t("tagline")}</small></span></a>
+      <a className="brand" href="#dashboard" onClick={(event) => { event.preventDefault(); navigate("dashboard"); }}><Image className="brand-logo" src="/logo.svg" alt="" aria-hidden="true" width={58} height={48} priority /><span className="brand-copy"><strong>NEXUS</strong><small>{t("tagline")}</small></span></a>
       <div className="workspace-label">{t("workspace")}</div>
       <nav className="nav-list" aria-label={t("navMain")}>{pageKeys.map((key) => <button key={key} className={`nav-item ${page === key ? "active" : ""}`} onClick={() => navigate(key)}><Icon name={key} /><span>{t(key)}</span>{key === "moneyflow" && data.transactions.length > 0 && <span className="nav-count">{data.transactions.length}</span>}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot" /><span>{t("local")}</span><div className="sidebar-footer"><button onClick={() => navigate("privacy")}>{t("privacy")}</button><button onClick={() => navigate("terms")}>{t("terms")}</button></div></div>
