@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 262" role="img" aria-labelledby="title">
-  <title>NEXUS logo</title>
-  <circle cx="87" cy="143" r="60" fill="#5b16e8"/>
-  <circle cx="149" cy="187" r="64" fill="#079bb5"/>
-  <circle cx="194" cy="144" r="64" fill="#064eaf"/>
-  <path d="M130 118v55" fill="none" stroke="#1c2a3a" stroke-width="7" stroke-linecap="square"/>
-  <path d="M130 118l36 55" fill="none" stroke="#8a9bad" stroke-width="7" stroke-linecap="square"/>
-  <path d="M166 118v55" fill="none" stroke="#cbd4df" stroke-width="7" stroke-linecap="square"/>
-</svg>

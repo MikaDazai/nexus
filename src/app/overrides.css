@@ -3,13 +3,6 @@ body {
   overflow-x: hidden;
 }
 
-.brand-logo {
-  width: 58px;
-  height: 48px;
-  flex: none;
-  object-fit: contain;
-}
-
 .table-scroll {
   overflow-x: hidden;
 }
